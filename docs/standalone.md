@@ -94,12 +94,12 @@ dependencyResolutionManagement {
 
 2、在项目的 app 下的 `build.gradle.kts` 中添加依赖：
 
-**最新版本号：2.13.0**
+**最新版本号：2.14.0**
 
 ```kotlin
 dependencies {
     // ATFO 广告核心组件
-    implementation("com.atfo.ad:core:2.13.0")
+    implementation("com.atfo.ad:core:2.14.0")
 }
 ```
 
@@ -655,7 +655,7 @@ class RewardAdActivity : AppCompatActivity() {
 
     /**
      * 激励页展示中（showAd 后到 onAdClosed 前）。展示期间销毁广告对象按「放弃奖励」处理：
-     * 已提交的服务端校验请求继续执行，但 onRewardVerified / onRewardVerifyFailed / onRewardResult
+     * 已提交的服务端校验请求继续执行，但 onRewardVerified / onRewardVerifyFailed / onReward
      * 都不再投递，本次奖励会永久丢失。
      */
     private var rewardShowing = false
@@ -740,9 +740,11 @@ class RewardAdActivity : AppCompatActivity() {
                 Log.d("RewardAd", "激励视频广告exposed")
             }
 
-            override fun onReward() {
-                // 只有三方广告源会回调这里（本地达标，无服务端校验）；API 激励不走本回调
-                Log.d("RewardAd", "激励视频广告获得奖励（三方广告源）")
+            override fun onReward(serverVerified: Boolean) {
+                // 三方广告源与 API（core 自渲染）激励统一走这里，是唯一的发奖判定点。
+                // serverVerified=true 仅代表服务端校验（SSV）通过；false 时宿主不得发奖。
+                // 三方源可能多次回调，宿主发奖逻辑必须幂等
+                Log.d("RewardAd", "激励视频发奖结论: serverVerified=$serverVerified")
             }
 
             override fun onRewardVerified(result: RewardVerificationResult) {
@@ -752,17 +754,12 @@ class RewardAdActivity : AppCompatActivity() {
             override fun onRewardVerifyFailed(errorCode: Int, errorMessage: String) {
                 Log.w("RewardAd", "服务端校验失败: $errorCode, $errorMessage")
             }
-
-            override fun onRewardResult(verified: Boolean) {
-                // 唯一发奖判定点，每个广告对象最多回调一次，宿主发奖须幂等
-                Log.d("RewardAd", "发奖结果: verified=$verified")
-            }
         })
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        // 展示期间（未收到 onAdClosed）不销毁：destroy() 按放弃处理，本次 onRewardResult 会永久丢失；
+        // 展示期间（未收到 onAdClosed）不销毁：destroy() 按放弃处理，本次 onReward 会永久丢失；
         // 这种情况由 onAdClosed 兜底销毁，避免广告对象泄漏
         if (!rewardShowing) {
             rewardAdObject?.destroy()
@@ -774,11 +771,11 @@ class RewardAdActivity : AppCompatActivity() {
 
 #### 发奖结果与服务端校验（SSV）
 
-> 从 2.12.0 起，发奖判定统一看 `onRewardResult(verified)`；`onReward()` 只在三方广告源达标时回调，**不要只靠 `onReward()` 发奖**，否则 API（core 自渲染）激励会漏发。
+> 从 2.14.0 起，三方广告源与 API（core 自渲染）激励统一用 `onReward(serverVerified)` 一个回调发奖：`true` 仅代表服务端校验（SSV）通过，`false` 时宿主不得发奖。原无参 `onReward()` 与 `onRewardResult(verified)` 已删除，升级必须改监听器实现。
 >
-> **Java 接入方注意**：`onRewardVerified` / `onRewardVerifyFailed` / `onRewardResult` 在 Kotlin 侧有默认实现，Java 没有。从 2.11.1 起 `AdInteractionListener` 新增了这三个方法，Java 实现的监听器不补齐会编译不过。
+> **Java 接入方注意**：`onReward(serverVerified)` / `onRewardVerified` / `onRewardVerifyFailed` 在 Kotlin 侧有默认实现，Java 没有，实现的监听器不补齐会编译不过。2.14.0 把 `onReward()` 改为 `onReward(serverVerified: Boolean)` 并删除 `onRewardResult`，Kotlin / Java 接入方升级时都要改。
 
-广告位在聚合平台开启 SSV（服务端奖励校验）后，服务端会在 RTB 自渲染激励视频的响应里下发一次性发奖凭证 `reward_verification`。SDK 在本地达到发奖条件时把凭证提交给服务端确认，拿到结论后才回调 `onRewardResult`。接入方只需要设置一个字段：
+广告位在聚合平台开启 SSV（服务端奖励校验）后，服务端会在 RTB 自渲染激励视频的响应里下发一次性发奖凭证 `reward_verification`。SDK 在本地达到发奖条件时把凭证提交给服务端确认，拿到结论后才回调 `onReward`。接入方只需要设置一个字段：
 
 ```kotlin
 ATFOAdSlot.Builder()
@@ -790,14 +787,13 @@ ATFOAdSlot.Builder()
     .build()
 ```
 
-四个回调的语义：
+三个回调的语义：
 
 | 回调 | 触发时机 |
 |---|---|
-| `onReward()` | 仅三方广告源：本地达到发奖条件时回调。API 激励不回调 |
+| `onReward(serverVerified)` | 唯一的发奖判定点：三方广告源与 API（core 自渲染）激励都走这里，在本链路其它奖励回调之后投递。`serverVerified=true` 才发奖 |
 | `onRewardVerified(result)` | 服务端确认成功。`result` 带 `rewardId` / `verified` / `duplicate` / `verifiedAt`（毫秒） |
 | `onRewardVerifyFailed(errorCode, errorMessage)` | 凭证无效、已过期，或重试最终失败 |
-| `onRewardResult(verified)` | 本条发奖链路的最终结论，在上述奖励相关回调之后回调**一次**。API 激励唯一的发奖信号 |
 
 `onRewardVerifyFailed` 的错误码：
 
@@ -809,11 +805,11 @@ ATFOAdSlot.Builder()
 
 关键约定：
 
-- **一切失败统一收尾**：`onRewardResult(false)`，页面只弹「播放完成」，不出现任何奖励文案，宿主不得发奖。
-- **未下发凭证**（老服务端 / 未开 SSV / 签发失败）：不发校验请求，也不会有 `onRewardVerified` / `onRewardVerifyFailed`，达到条件时直接 `onRewardResult(false)`，页面照常展示「已获得奖励」。
-- **发奖条件未达到**（中途 ✕ 放弃）：不发起校验，也不回调 `onRewardResult`。
+- **一切失败统一收尾**：`onReward(false)`，页面只弹「播放完成」，不出现任何奖励文案，宿主不得发奖。
+- **未下发凭证**（老服务端 / 未开 SSV / 签发失败）：不发校验请求，也不会有 `onRewardVerified` / `onRewardVerifyFailed`，达到条件时直接 `onReward(false)`，页面照常展示「已获得奖励」。
+- **发奖条件未达到**（中途 ✕ 放弃）：不发起校验，也不回调 `onReward`。
 - **`destroy()` 按放弃处理**：校验未出结论时 destroy，结论不再投递宿主；发奖条件未到达时 destroy，本次不发起校验。所以**展示期间（未收到 `onAdClosed`）不要在 `onDestroy()` 里 destroy**，示例代码用 `rewardShowing` 标志处理。
-- **`onRewardResult` 每个广告对象只回调一次**，宿主发奖逻辑仍须幂等。
+- **core 自渲染最多回调一次，三方源可能多次**（分阶段 / 额外奖励），宿主发奖逻辑仍须幂等。
 - **强防作弊以后端为准**：服务端会把校验记录异步回调给媒体后端，按 `user_key + rewardId` 发奖；客户端回调只用于决定发奖时机。
 - 页面表现（顶部奖励提示、结束层文案、✕ 关闭时机）全部由 SDK 控制，宿主不需要自绘。
 
@@ -1123,7 +1119,7 @@ override fun onAdLoadFailed(error: ATFOAdError) {
 ## 十一、技术支持
 
 - **技术支持**：support@atfo.com
-- **版本**：2.13.0
+- **版本**：2.14.0
 - **最低支持**：Android API 23（Android 6.0）
 
 ## 十二、SDK 涉及的三方库版本（若存在不兼容等问题，请联系开发进行定制化修改）

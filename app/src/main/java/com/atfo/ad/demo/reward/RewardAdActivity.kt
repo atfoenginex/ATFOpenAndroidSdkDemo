@@ -19,9 +19,9 @@ import com.atfo.ad.reward.ATFORewardVerifyError
 import com.atfo.ad.reward.RewardVerificationResult
 
 /**
- * 激励视频：全屏展示。发奖判定统一看 [com.atfo.ad.listener.AdInteractionListener.onRewardResult]：
- * 三方广告源没有服务端校验，`verified` 为 false；API（core 自渲染）激励在开启 SSV 后
- * 由服务端确认通过才为 true。`onReward()` 只在三方广告源达标时回调，**不要**只靠它发奖。
+ * 激励视频：全屏展示。发奖判定统一看 [com.atfo.ad.listener.AdInteractionListener.onReward]：
+ * 三方广告源与 API（core 自渲染）激励都走这一个回调，`serverVerified=true` 仅代表服务端
+ * 校验（SSV）通过，收到 false 时不得发奖。
  * 进页面不自动加载，点「加载广告」才发起请求，加载成功后点「展示广告」。
  * 本页只负责展示与回调，每个回调都打日志并追加到页面底部的 ConsoleView，不做任何跳转。
  */
@@ -33,7 +33,7 @@ class RewardAdActivity : AppCompatActivity() {
 
     /**
      * 激励页展示中（showAd 后到 onAdClosed 前）。展示期间销毁广告对象按「放弃奖励」处理：
-     * 已提交的服务端校验请求会继续执行，但 onRewardVerified / onRewardVerifyFailed / onRewardResult
+     * 已提交的服务端校验请求会继续执行，但 onRewardVerified / onRewardVerifyFailed / onReward
      * 都不再投递，本次奖励会永久丢失。所以 [onDestroy] 里展示中不 destroy，交给 onAdClosed 兜底。
      */
     private var rewardShowing = false
@@ -129,10 +129,10 @@ class RewardAdActivity : AppCompatActivity() {
                 logToConsole(msg)
             }
 
-            override fun onReward() {
-                // 只有三方广告源会回调这里（本地达标，无服务端校验）；API 激励不走本回调。
-                // 发奖统一看 onRewardResult，不要在这里直接发奖，否则未开 SSV 的 API 激励会漏发
-                val msg = "激励视频达标（三方广告源），等待 onRewardResult"
+            override fun onReward(serverVerified: Boolean) {
+                // 唯一的发奖判定点：三方广告源与 API 激励都走这里。
+                // serverVerified=true 只代表服务端确认；false 时不得发奖（三方源可能多次回调，发奖须幂等）
+                val msg = "激励视频发奖结论 serverVerified=$serverVerified，真实业务在此按该值发放奖励"
                 logToConsole(msg)
             }
 
@@ -152,13 +152,6 @@ class RewardAdActivity : AppCompatActivity() {
                 val msg = "服务端校验失败($reason), code=$errorCode, message=$errorMessage"
                 logToConsole(msg, Log.WARN)
             }
-
-            override fun onRewardResult(verified: Boolean) {
-                // 每个广告对象最多回调一次，是唯一的发奖判定点。宿主侧发奖逻辑必须幂等。
-                // verified=true 只代表服务端确认（SSV）；未开 SSV 时为 false，需按业务口径决定是否发奖
-                val msg = "发奖结果 verified=$verified，真实业务在此按 verified 发放奖励"
-                logToConsole(msg)
-            }
         })
     }
 
@@ -175,7 +168,7 @@ class RewardAdActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        // 展示期间（未收到 onAdClosed）不销毁：destroy() 按放弃处理，本次 onRewardResult 会永久丢失。
+        // 展示期间（未收到 onAdClosed）不销毁：destroy() 按放弃处理，本次 onReward 会永久丢失。
         // 这种情况由 onAdClosed 兜底销毁，避免广告对象泄漏
         if (!rewardShowing) releaseAd()
         loader?.cancelLoad()
