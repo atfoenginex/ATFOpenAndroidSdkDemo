@@ -96,38 +96,42 @@ dependencyResolutionManagement {
 
 2、在项目的 app 下的 `build.gradle.kts` 中添加依赖：
 
-**最新版本号：2.14.0**
+**最新版本号：2.14.1**
 
 ```kotlin
 dependencies {
     // ATFO 广告核心组件
-    implementation("com.atfo.ad:core:2.14.0")
+    implementation("com.atfo.ad:core:2.14.1")
     // 百度
-    implementation("com.atfo.ad.adapt:adapt-baidu:2.14.0")
+    implementation("com.atfo.ad.adapt:adapt-baidu:2.14.1")
     // 倍孜
-    implementation("com.atfo.ad.adapt:adapt-bz:2.14.0")
+    implementation("com.atfo.ad.adapt:adapt-bz:2.14.1")
     // 优量汇（广点通）
-    implementation("com.atfo.ad.adapt:adapt-gdt:2.14.0")
+    implementation("com.atfo.ad.adapt:adapt-gdt:2.14.1")
     // GroMore（穿山甲聚合）
-    implementation("com.atfo.ad.adapt:adapt-gromore:2.14.0")
+    implementation("com.atfo.ad.adapt:adapt-gromore:2.14.1")
     // 快手
-    implementation("com.atfo.ad.adapt:adapt-ks:2.14.0")
+    implementation("com.atfo.ad.adapt:adapt-ks:2.14.1")
     // 美数
-    implementation("com.atfo.ad.adapt:adapt-ms:2.14.0")
+    implementation("com.atfo.ad.adapt:adapt-ms:2.14.1")
     // 汇川
-    implementation("com.atfo.ad.adapt:adapt-noah:2.14.0")
+    implementation("com.atfo.ad.adapt:adapt-noah:2.14.1")
     // 趣盟
-    implementation("com.atfo.ad.adapt:adapt-qumeng:2.14.0")
+    implementation("com.atfo.ad.adapt:adapt-qumeng:2.14.1")
     // 优酷
-    implementation("com.atfo.ad.adapt:adapt-yk:2.14.0")
+    implementation("com.atfo.ad.adapt:adapt-yk:2.14.1")
     // Sigmob
-    implementation("com.atfo.ad.adapt:adapt-sigmob:2.14.0")
+    implementation("com.atfo.ad.adapt:adapt-sigmob:2.14.1")
     // 旺脉
-    implementation("com.atfo.ad.adapt:adapt-wm:2.14.0")
+    implementation("com.atfo.ad.adapt:adapt-wm:2.14.1")
+    // TopOn 自定义广告平台（需宿主自带 TopOn SDK）
+    implementation("com.atfo.ad.adapt:adapt-topon:2.14.1")
 }
 ```
 
 三方广告 SDK 本体由 adapter 的 POM 传递引入（以 ATFO 托管在自有 Maven 仓库的二次打包构件形式，如 GroMore 对应 `com.atfo.grm:grm-sdk`），不需要单独添加依赖。
+
+**TopOn 自定义广告平台**：依赖 `com.atfo.ad.adapt:adapt-topon:2.14.1`，它不传递 TopOn SDK，需要宿主自己引入 TopOn SDK。TopOn 后台按「自定义广告平台」配置：应用维度填 `app_id` / `media_id` / `secret`（可选 `environment`），广告源维度填 `slot_id`（ATFO 广告位 ID），广告源类名开屏 `com.atfo.ad.topon.ATFTopOnSplashAdapter`、插屏 `com.atfo.ad.topon.ATFTopOnInterstitialAdapter`、激励视频 `com.atfo.ad.topon.ATFTopOnRewardAdapter`、信息流 `com.atfo.ad.topon.ATFTopOnNativeAdapter`，网络名 `ATFO`；不需要 `register()`，由 TopOn 按类名实例化。
 
 本地 aar 依赖方式引入（本地文件和接入方式，请联系 ATFO 侧）。
 
@@ -1228,7 +1232,7 @@ override fun onAdLoadFailed(error: ATFOAdError) {
 ## 十一、技术支持
 
 - **技术支持**：support@atfo.com
-- **版本**：2.14.0
+- **版本**：2.14.1
 - **最低支持**：Android API 23（Android 6.0）
 
 ## 十二、SDK 涉及的三方库版本（若存在不兼容等问题，请联系开发进行定制化修改）

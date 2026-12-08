@@ -94,14 +94,16 @@ dependencyResolutionManagement {
 
 2、在项目的 app 下的 `build.gradle.kts` 中添加依赖：
 
-**最新版本号：2.14.0**
+**最新版本号：2.14.1**
 
 ```kotlin
 dependencies {
     // ATFO 广告核心组件
-    implementation("com.atfo.ad:core:2.14.0")
+    implementation("com.atfo.ad:core:2.14.1")
 }
 ```
+
+如需把 ATFO 接入 TopOn，追加 `implementation("com.atfo.ad.adapt:adapt-topon:2.14.1")` 并自己引入 TopOn SDK；TopOn 后台按「自定义广告平台」配置 `app_id` / `media_id` / `secret`（应用维度）、`slot_id`（广告源维度）和 4 个广告源类名，网络名 `ATFO`，详见[聚合接入指南](aggregation.md)。
 
 本地 aar 依赖方式引入（本地文件和接入方式，请联系 ATFO 侧）。
 
@@ -1119,7 +1121,7 @@ override fun onAdLoadFailed(error: ATFOAdError) {
 ## 十一、技术支持
 
 - **技术支持**：support@atfo.com
-- **版本**：2.14.0
+- **版本**：2.14.1
 - **最低支持**：Android API 23（Android 6.0）
 
 ## 十二、SDK 涉及的三方库版本（若存在不兼容等问题，请联系开发进行定制化修改）
