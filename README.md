@@ -142,10 +142,10 @@ GDTAdSourceInitializer.register()
 
 ### TopOn 自定义广告平台
 
-TopOn 走独立的 `adapt-topon`，和上面的三方 adapter 不同：不需要 `register()`，由 TopOn 按后台配置的类名实例化，TopOn SDK 本体由宿主自己引入。
+TopOn 走独立的 `adapt-topon-adn`，和上面的三方 adapter 不同：不需要 `register()`，由 TopOn 按后台配置的类名实例化，TopOn SDK 本体由宿主自己引入。
 
 ```kotlin
-implementation("com.atfo.ad.adapt:adapt-topon:2.14.1")
+implementation("com.atfo.ad.adapt:adapt-topon-adn:2.14.1")
 ```
 
 TopOn 后台按「自定义广告平台」配置：应用维度填 `app_id` / `media_id` / `secret`（可选 `environment`），广告源维度填 `slot_id`（ATFO 广告位 ID），广告源类名开屏 `com.atfo.ad.topon.ATFTopOnSplashAdapter`、插屏 `com.atfo.ad.topon.ATFTopOnInterstitialAdapter`、激励视频 `com.atfo.ad.topon.ATFTopOnRewardAdapter`、信息流 `com.atfo.ad.topon.ATFTopOnNativeAdapter`，网络名 `ATFO`。参数与竞价说明见[聚合接入指南](docs/aggregation.md)。
