@@ -148,4 +148,4 @@ TopOn 走独立的 `adapt-topon-adn`，和上面的三方 adapter 不同：不�
 implementation("com.atfo.ad.adapt:adapt-topon-adn:2.14.1")
 ```
 
-TopOn 后台按「自定义广告平台」配置：应用维度填 `app_id` / `media_id` / `secret`（可选 `environment`），广告源维度填 `slot_id`（ATFO 广告位 ID），广告源类名开屏 `com.atfo.ad.topon.ATFTopOnSplashAdapter`、插屏 `com.atfo.ad.topon.ATFTopOnInterstitialAdapter`、激励视频 `com.atfo.ad.topon.ATFTopOnRewardAdapter`、信息流 `com.atfo.ad.topon.ATFTopOnNativeAdapter`，网络名 `ATFO`。参数与竞价说明见[聚合接入指南](docs/aggregation.md)。
+TopOn 后台按「自定义广告平台」配置：应用维度填 `app_id` / `media_id` / `secret`（可选 `environment`），广告源维度填 `slot_id`（ATFO 广告位 ID），广告源类名开屏 `com.atfo.ad.topon.ATFTopOnSplashAdapter`、插屏 `com.atfo.ad.topon.ATFTopOnInterstitialAdapter`、激励视频 `com.atfo.ad.topon.ATFTopOnRewardAdapter`、信息流 `com.atfo.ad.topon.ATFTopOnNativeAdapter`，网络名 `ATFO`。参数取值、竞价与回调说明见 [TopOn 自定义广告平台接入说明](docs/TopOn-自定义广告平台接入说明.md)（[English](docs/TopOn-Custom-Ad-Platform.md)）。

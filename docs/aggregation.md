@@ -131,7 +131,7 @@ dependencies {
 
 三方广告 SDK 本体由 adapter 的 POM 传递引入（以 ATFO 托管在自有 Maven 仓库的二次打包构件形式，如 GroMore 对应 `com.atfo.grm:grm-sdk`），不需要单独添加依赖。
 
-**TopOn 自定义广告平台**：依赖 `com.atfo.ad.adapt:adapt-topon-adn:2.14.1`，它不传递 TopOn SDK，需要宿主自己引入 TopOn SDK。TopOn 后台按「自定义广告平台」配置：应用维度填 `app_id` / `media_id` / `secret`（可选 `environment`），广告源维度填 `slot_id`（ATFO 广告位 ID），广告源类名开屏 `com.atfo.ad.topon.ATFTopOnSplashAdapter`、插屏 `com.atfo.ad.topon.ATFTopOnInterstitialAdapter`、激励视频 `com.atfo.ad.topon.ATFTopOnRewardAdapter`、信息流 `com.atfo.ad.topon.ATFTopOnNativeAdapter`，网络名 `ATFO`；不需要 `register()`，由 TopOn 按类名实例化。
+**TopOn 自定义广告平台**：依赖 `com.atfo.ad.adapt:adapt-topon-adn:2.14.1`，它不传递 TopOn SDK，需要宿主自己引入 TopOn SDK。后台参数、广告源类名与竞价说明见 [TopOn 自定义广告平台接入说明](TopOn-自定义广告平台接入说明.md)。
 
 本地 aar 依赖方式引入（本地文件和接入方式，请联系 ATFO 侧）。
 

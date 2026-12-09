@@ -8,12 +8,13 @@ permalink: /
 
 ATFO OpenAdSDK（`com.atfo.ad:core`）是 Android 广告变现 SDK，覆盖**开屏、信息流（模板渲染 / 宿主自渲染）、插屏、激励视频、通知广告**五类广告。
 
-本站在线文档包含两篇接入指南，按接入模式选择：
+本站在线文档包含两篇接入指南，另有一篇 TopOn 自定义广告平台接入说明，按接入模式选择：
 
 | 接入模式 | 说明 | 文档 |
 |---|---|---|
 | **非聚合** | 仅依赖 `com.atfo.ad:core`，ATFO 自有广告源开箱即用，无需三方 adapter | [非聚合接入指南](standalone.md) |
 | **聚合** | 集成 GroMore、优量汇、百度、快手等三方广告网络的聚合模式 | [聚合接入指南](aggregation.md) |
+| **TopOn 自定义广告平台** | 在 TopOn 后台以「自定义广告平台」形式把 ATFO 接进来（中/英） | [TopOn 接入说明](TopOn-自定义广告平台接入说明.md) |
 
 ## 示例 Demo
 
