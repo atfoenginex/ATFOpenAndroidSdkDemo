@@ -133,6 +133,8 @@ dependencies {
 
 **TopOn 自定义广告平台**：依赖 `com.atfo.ad.adapt:adapt-topon-adn:2.14.1`，它不传递 TopOn SDK，需要宿主自己引入 TopOn SDK。后台参数、广告源类名与竞价说明见 [TopOn 自定义广告平台接入说明](TopOn-自定义广告平台接入说明.md)。
 
+**GroMore 自定义 ADN**：依赖 `com.atfo.ad.adapt:adapt-gromore-adn:2.14.1`，它不传递 GroMore 融合 SDK，需要宿主自己引入 `com.pangle.cn:mediation-sdk`。后台参数、适配器类名与竞价说明见 [GroMore 自定义 ADN 接入说明](GroMore-自定义ADN接入说明.md)。
+
 本地 aar 依赖方式引入（本地文件和接入方式，请联系 ATFO 侧）。
 
 ### 2、权限配置
