@@ -105,6 +105,8 @@ dependencies {
 
 如需把 ATFO 接入 TopOn，追加 `implementation("com.atfo.ad.adapt:adapt-topon-adn:2.14.1")` 并自己引入 TopOn SDK；TopOn 后台按「自定义广告平台」配置 `app_id` / `media_id` / `secret`（应用维度）、`slot_id`（广告源维度）和 4 个广告源类名，网络名 `ATFO`，详见[TopOn 自定义广告平台接入说明](TopOn-自定义广告平台接入说明.md)。
 
+如需把 ATFO 接入 GroMore（自定义 ADN），追加 `implementation("com.atfo.ad.adapt:adapt-gromore-adn:2.14.1")` 并自己引入 GroMore 融合 SDK（`com.pangle.cn:mediation-sdk`）；GroMore 后台按「自定义广告网络」配置类全路径与 AppId/AppKey，详见[GroMore 自定义 ADN 接入说明](GroMore-自定义ADN接入说明.md)。
+
 本地 aar 依赖方式引入（本地文件和接入方式，请联系 ATFO 侧）。
 
 ### 2、权限配置

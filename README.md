@@ -149,3 +149,13 @@ implementation("com.atfo.ad.adapt:adapt-topon-adn:2.14.1")
 ```
 
 TopOn 后台按「自定义广告平台」配置：应用维度填 `app_id` / `media_id` / `secret`（可选 `environment`），广告源维度填 `slot_id`（ATFO 广告位 ID），广告源类名开屏 `com.atfo.ad.topon.ATFTopOnSplashAdapter`、插屏 `com.atfo.ad.topon.ATFTopOnInterstitialAdapter`、激励视频 `com.atfo.ad.topon.ATFTopOnRewardAdapter`、信息流 `com.atfo.ad.topon.ATFTopOnNativeAdapter`，网络名 `ATFO`。参数取值、竞价与回调说明见 [TopOn 自定义广告平台接入说明](docs/TopOn-自定义广告平台接入说明.md)（[English](docs/TopOn-Custom-Ad-Platform.md)）。
+
+### GroMore 自定义 ADN
+
+GroMore 走独立的 `adapt-gromore-adn`，和上面的三方 adapter 不同：不需要 `register()`，由 GroMore 按后台配置的类全路径反射实例化，GroMore 融合 SDK 本体由宿主自己引入。
+
+```kotlin
+implementation("com.atfo.ad.adapt:adapt-gromore-adn:2.14.1")
+```
+
+GroMore 后台按「自定义广告网络」配置：类全路径 `com.atfo.ad.gromore.adn.ATFGroMoreInitAdapter`，应用维度 AppId 填 ATFO `app_id`、AppKey 填 `{"md":"<media_id>","sd":"<secret>"}`，代码位维度约定 GroMore 代码位 ID 直接填 ATFO 广告位 ID。参数取值、竞价与注意事项见 [GroMore 自定义 ADN 接入说明](docs/GroMore-自定义ADN接入说明.md)。
