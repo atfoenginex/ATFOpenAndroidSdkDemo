@@ -230,7 +230,7 @@ SDK 支持多种环境配置：
 .extra("cur_id", "宿主的OAID")  // 必传❗❗❗提高广告填充；2.13.0 起未传时 SDK 会兜底自采（宿主值优先）
 ```
 
-其余参数：`grmAutoStart`（GroMore 自动 start，默认 `true`；置 `false` 需宿主自行调用 `ATFOADSDKManager.start()`）、`forbidNetworkList`（禁用的广告网络列表，默认空）、`debug`（调试日志，默认 `false`）。
+其余参数：`grmAutoStart`（是否由 SDK 调用 GroMore 的 `TTAdSdk.start()`，默认 `true`；非聚合不用 GroMore 时无影响）、`autoInit`（默认 `true`；置 `false` 时 `init()` 只采集基础设备信息，用户同意隐私协议后调用 `ATFOADSDKManager.getInstance().start()` 补采）、`initTimeout(ms)`（`init` 结果回调的最晚时间，默认 3000，小于 1000 按 1000）、`customUserAgent`（自定义请求 User-Agent）、`forbidNetworkList`（禁用的广告网络列表，默认空）、`debug`（调试日志，默认 `false`）。
 
 ## 三、广告加载和展示
 
@@ -271,8 +271,8 @@ class SplashActivity : AppCompatActivity() {
                 // 广告加载成功
                 Log.d("SplashAd", "广告加载成功")
                 Log.d("SplashAd", "广告ID: ${adObject.adId}")
-                // 单位是分。取价需「带价格」版本 SDK（release 默认无 price 字段），用反射取值，见下文 AdPriceUtils。
-                Log.d("SplashAd", "价格: "${AdPriceUtils.getPrice(adObject)})
+                // 单位是分。Maven 上的 2.14.1 带 price 字段；定制的不带价格版本没有该字段，见「四、竞价回传」
+                Log.d("SplashAd", "价格: ${adObject.price}")
 
                 splashAdObject = adObject
 
@@ -366,8 +366,8 @@ class FeedAdActivity : AppCompatActivity() {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("FeedAd", "信息流广告加载成功")
                 Log.d("FeedAd", "广告ID: ${adObject.adId}")
-                // 单位是分。取价需「带价格」版本 SDK（release 默认无 price 字段），用反射取值，见下文 AdPriceUtils。
-                Log.d("FeedAd", "价格: "${AdPriceUtils.getPrice(adObject)})
+                // 单位是分。Maven 上的 2.14.1 带 price 字段；定制的不带价格版本没有该字段，见「四、竞价回传」
+                Log.d("FeedAd", "价格: ${adObject.price}")
 
                 feedAdObject = adObject
 
@@ -442,7 +442,7 @@ SDK 通过 `ATFOAd.nativeInfo` 提供物料（标题、描述、图片、视频�
 | `sdkVideoRender` | `true` 表示视频由三方 SDK 的 MediaView 播放，必须使用 `getAdView()` |
 | `adLogo` | 广告合规角标（如百度/穿山甲），宿主 UI 需展示 |
 
-辅助方法：`primaryImageUrl()` 返回第一张可用主图/封面/图标；`hasRenderableMaterial()` 判断物料是否足以渲染。
+辅助方法：`primaryImageUrl()` 返回第一张可用主图/封面/图标；`hasRenderableMaterial()` 判断物料是否足以渲染。这两个是 Kotlin 扩展函数，要单独导入：`import com.atfo.ad.model.primaryImageUrl`、`import com.atfo.ad.model.hasRenderableMaterial`（Java 里通过 `ATFONativeFeedAdDataKt.primaryImageUrl(info)` 调用）。
 
 #### 展示示例
 
@@ -591,8 +591,8 @@ class InterstitialAdActivity : AppCompatActivity() {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("InterstitialAd", "插屏广告加载成功")
                 Log.d("InterstitialAd", "广告ID: ${adObject.adId}")
-                // 单位是分。取价需「带价格」版本 SDK（release 默认无 price 字段），用反射取值，见下文 AdPriceUtils。
-                Log.d("InterstitialAd", "价格: "${AdPriceUtils.getPrice(adObject)})
+                // 单位是分。Maven 上的 2.14.1 带 price 字段；定制的不带价格版本没有该字段，见「四、竞价回传」
+                Log.d("InterstitialAd", "价格: ${adObject.price}")
 
                 interstitialAdObject = adObject
 
@@ -686,8 +686,7 @@ class RewardAdActivity : AppCompatActivity() {
         ATFOAdLoader(this, true).loadAd(adSlot, object : ATFOAdLoader.AdLoadListener {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("RewardAd", "激励视频广告加载成功, 广告ID: ${adObject.adId}")
-                // 单位是分。取价需要「带价格」版本的 SDK，release 默认不带 price 字段，
-                // 直接访问 adObject.price 会编译不过，需用反射并判空
+                // 单位是分：adObject.price（定制的不带价格版本没有该字段，见「四、竞价回传」）
                 rewardAdObject = adObject
 
                 // 根据业务时机展示广告
@@ -855,8 +854,8 @@ class NotifyAdActivity : AppCompatActivity() {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("NotifyAd", "通知广告加载成功")
                 Log.d("NotifyAd", "广告ID: ${adObject.adId}")
-                // 单位是分。取价需「带价格」版本 SDK（release 默认无 price 字段），用反射取值，见下文 AdPriceUtils。
-                Log.d("NotifyAd", "价格: "${AdPriceUtils.getPrice(adObject)})
+                // 单位是分。Maven 上的 2.14.1 带 price 字段；定制的不带价格版本没有该字段，见「四、竞价回传」
+                Log.d("NotifyAd", "价格: ${adObject.price}")
 
                 notifyAdObject = adObject
 
@@ -916,7 +915,9 @@ class NotifyAdActivity : AppCompatActivity() {
 
 当媒体使用 GroMore、TopOn 等第三方聚合平台，且本 SDK 作为竞价渠道参与竞价时，需通过竞价回传功能向本 SDK 通知竞价结果。
 
-找不到竞价回传方法请联系运营。
+竞价回传要用带价格的版本：Maven 上发布的 2.14.1 带 `price` 字段和 `sendWinNotification` / `sendLossNotification`。定制的不带价格版本没有这几个成员，代码里用到会编译不过，这种情况请联系运营。
+
+`mATFOAd` / `adObject` 都是 `onAdLoadSuccess` 回调里拿到的 `ATFOAd`，价格单位都是分。
 
 参与竞价（Bidding）的广告位，在竞价结束后需要把竞胜/竞败结果回传给 SDK，用于计费和效果归因。
 
@@ -968,7 +969,7 @@ adObject.sendLossNotification(mBidFeedback)
 | `SIGMOB`   | sigmob  |
 | `WM`       | 旺脉      |
 
-其他平台（如泛为 FW 等未在上表列出的渠道），`AdSource.fromString` 返回 `null`，竞价回传时按 `null` 处理
+上表之外的平台，竞价回传时 `winner` / `secondPriceWinner` 传 `null`
 
 ## 五、清理广告缓存
 
@@ -1029,7 +1030,8 @@ loader.cancelLoad()
 | 1009 | `ATFOAdError.ERROR_BIDDING_FAILED` | 竞价失败 |
 | 1010 | `ATFOAdError.ERROR_CONFIG_FAILED` | 配置获取失败 |
 | 1011 | `ATFOAdError.ERROR_INVALID_RENDER_TYPE` | 渲染类型无效 |
-| 10000 | — | 代码位已被服务端关闭，不再参与加载（2.13.0 起，无专属常量，按 code 判断） |
+
+代码位被服务端关闭导致没有可用广告时，回调的也是 `ERROR_NO_AD`（1002）。
 
 处理示例：
 

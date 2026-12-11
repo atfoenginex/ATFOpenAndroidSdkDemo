@@ -117,7 +117,7 @@ Demo 默认只依赖 `com.atfo.ad:core`，ATFO 自有广告源开箱即用。SDK
 | 美数             | `adapt-ms` | `com.atfo.ad.adapter.ms.initializer.MSAdSourceInitializer` |
 | 趣盟             | `adapt-qumeng` | `com.atfo.ad.adapt.qumeng.initializer.QuMengAdSourceInitializer` |
 | 倍孜             | `adapt-bz` | `com.atfo.ad.adapt.bz.initializer.BZAdSourceInitializer` |
-| 优酷             | `adapt-yk` | `com.atfo.ad.adapt.fanti.initializer.YKAdSourceInitializer` |
+| 优酷             | `adapt-yk` | `com.atfo.ad.adapt.yk.initializer.YKAdSourceInitializer` |
 | 汇川（Noah）       | `adapt-noah` | `com.atfo.ad.adapt.noah.initializer.NoahAdSourceInitializer` |
 | Sigmob         | `adapt-sigmob` | `com.atfo.ad.adapt.sigmob.initializer.SigmobAdSourceInitializer` |
 | 旺脉             | `adapt-wm` | `com.atfo.ad.adapt.wm.initializer.WMAdSourceInitializer` |
