@@ -14,7 +14,8 @@ nav_order: 3
   - [注册开户](#注册开户)
 - [一、依赖配置](#一依赖配置)
   - [1、远程依赖方式引入](#1远程依赖方式引入)
-  - [2、权限配置](#2权限配置)
+  - [2、工程配置（必改）](#2工程配置必改)
+  - [3、权限配置](#3权限配置)
 - [二、SDK 初始化](#二sdk-初始化)
   - [在 Application 中初始化](#在-application-中初始化)
   - [环境配置](#环境配置)
@@ -98,6 +99,13 @@ dependencyResolutionManagement {
 
 **最新版本号：2.14.1**
 
+Maven 上同时发布两个版本，按商务约定选一个，core 和所有 adapter 用同一个版本号：
+
+| 版本 | 价格 | 说明 |
+|---|---|---|
+| `2.14.1` | 带价格 | 广告对象有 `price`（分），支持竞价回传 `sendWinNotification` / `sendLossNotification`，见「四、竞价回传」 |
+| `2.14.0` | 不带价格 | 没有 `price` 和竞价回传，示例代码里用到这几个成员的行要删掉，其他接口相同 |
+
 ```kotlin
 dependencies {
     // ATFO 广告核心组件
@@ -126,6 +134,9 @@ dependencies {
     implementation("com.atfo.ad.adapt:adapt-wm:2.14.1")
     // TopOn 自定义广告平台（需宿主自带 TopOn SDK）
     implementation("com.atfo.ad.adapt:adapt-topon-adn:2.14.1")
+
+    // 网络库：SDK 用到 OkHttp 但不传递引入，宿主必须自己加（版本见「十二」）
+    implementation("com.squareup.okhttp3:okhttp:4.9.0")
 }
 ```
 
@@ -137,7 +148,39 @@ dependencies {
 
 本地 aar 依赖方式引入（本地文件和接入方式，请联系 ATFO 侧）。
 
-### 2、权限配置
+### 2、工程配置（必改）
+
+下面两处不改，要么编不过，要么能编过但一启动就崩溃。
+
+**（1）开启 Jetifier**：在项目根目录的 `gradle.properties` 中添加：
+
+```properties
+android.useAndroidX=true
+# 部分三方广告 SDK（如趣盟、GroMore）的包里还引用旧的 support 库，
+# 例如趣盟的 FileProvider 继承 android.support.v4.content.FileProvider。
+# 不开 Jetifier 能编译通过，但 App 启动时就会崩溃：
+# ClassNotFoundException: android.support.v4.content.FileProvider
+android.enableJetifier=true
+```
+
+**（2）解决 `allowBackup` 清单合并冲突**：百度 SDK 声明了 `android:allowBackup="false"`，GroMore SDK 声明了 `true`，两个 adapter 同时引入时清单合并失败（`Attribute application@allowBackup value=(false) ... is also present at ... value=(true)`）。在宿主 `AndroidManifest.xml` 的 `<application>` 上指定自己的取值并覆盖：
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:name=".MyApplication"
+        android:allowBackup="false"
+        tools:replace="android:allowBackup">
+        ...
+    </application>
+</manifest>
+```
+
+`android:name` 指向「二、SDK 初始化」里的 Application 子类，不声明的话初始化代码不会执行。
+
+### 3、权限配置
 
 **以下权限 SDK 自身已在 AAR 的 `AndroidManifest.xml` 中声明，宿主无需重复添加**；列出来只是为了说明用途和合规审核。宿主主动申请运行时权限的，只有可选的读取电话状态 / 位置两项。
 
@@ -182,7 +225,7 @@ SDK 已声明 `MAIN` + `LAUNCHER` 的 `<queries>`，即「所有桌面可见的�
 | Provider | `${applicationId}.atfo.debugfile` | 调试面板导出分享 |
 | Provider | `${applicationId}.atfo.downloadfile` | 应用下载广告 APK 安装 |
 
-两个 Provider 都使用独立子类和 `${applicationId}` 前缀的 authority，不会与宿主或其他 adapter 的 FileProvider 冲突，不需要在宿主里写 `tools:replace`。
+两个 Provider 都使用独立子类和 `${applicationId}` 前缀的 authority，不会与宿主或其他 adapter 的 FileProvider 冲突，不需要为它们写 `tools:replace`（`allowBackup` 冲突是另一回事，见「2、工程配置」）。
 
 ## 二、SDK 初始化
 
@@ -363,7 +406,7 @@ class SplashActivity : AppCompatActivity() {
                 // 广告加载成功
                 Log.d("SplashAd", "广告加载成功")
                 Log.d("SplashAd", "广告ID: ${adObject.adId}")
-                // 单位是分。Maven 上的 2.14.1 带 price 字段；定制的不带价格版本没有该字段，见「四、竞价回传」
+                // 单位是分。只有带价格的 2.14.1 有 price；用不带价格的 2.14.0 时删掉这行，见「四、竞价回传」
                 Log.d("SplashAd", "价格: ${adObject.price}")
 
                 splashAdObject = adObject
@@ -429,7 +472,20 @@ class SplashActivity : AppCompatActivity() {
 
 ### 信息流广告
 
+> **同一个广告位同时只能有一个加载请求**：上一个请求还没回调时再次 `loadAd` 同一个 `slotId`，会直接以 `1006`（`ERROR_LOAD_FAILED`）失败。列表里有多个广告格用同一个广告位时，要等上一个回调（成功或失败）后再加载下一个。
+
 ```kotlin
+import android.os.Bundle
+import android.util.Log
+import android.widget.FrameLayout
+import androidx.appcompat.app.AppCompatActivity
+import com.atfo.ad.core.ATFOAdLoader
+import com.atfo.ad.listener.ATFOAdError          // 注意在 listener 包
+import com.atfo.ad.listener.AdInteractionListener
+import com.atfo.ad.model.ATFOAd                  // 注意在 model 包
+import com.atfo.ad.model.ATFOAdSlot
+import com.atfo.ad.model.AdType
+
 class FeedAdActivity : AppCompatActivity() {
 
     private lateinit var adContainer: FrameLayout
@@ -457,7 +513,7 @@ class FeedAdActivity : AppCompatActivity() {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("FeedAd", "信息流广告加载成功")
                 Log.d("FeedAd", "广告ID: ${adObject.adId}")
-                // 单位是分。Maven 上的 2.14.1 带 price 字段；定制的不带价格版本没有该字段，见「四、竞价回传」
+                // 单位是分。只有带价格的 2.14.1 有 price；用不带价格的 2.14.0 时删掉这行，见「四、竞价回传」
                 Log.d("FeedAd", "价格: ${adObject.price}")
 
                 feedAdObject = adObject
@@ -685,7 +741,7 @@ class InterstitialAdActivity : AppCompatActivity() {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("InterstitialAd", "插屏广告加载成功")
                 Log.d("InterstitialAd", "广告ID: ${adObject.adId}")
-                // 单位是分。Maven 上的 2.14.1 带 price 字段；定制的不带价格版本没有该字段，见「四、竞价回传」
+                // 单位是分。只有带价格的 2.14.1 有 price；用不带价格的 2.14.0 时删掉这行，见「四、竞价回传」
                 Log.d("InterstitialAd", "价格: ${adObject.price}")
 
                 interstitialAdObject = adObject
@@ -780,7 +836,7 @@ class RewardAdActivity : AppCompatActivity() {
         ATFOAdLoader(this, true).loadAd(adSlot, object : ATFOAdLoader.AdLoadListener {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("RewardAd", "激励视频广告加载成功, 广告ID: ${adObject.adId}")
-                // 单位是分：adObject.price（定制的不带价格版本没有该字段，见「四、竞价回传」）
+                // 单位是分：adObject.price（只有带价格的 2.14.1 有；用 2.14.0 时删掉，见「四、竞价回传」）
                 rewardAdObject = adObject
 
                 // 根据业务时机展示广告
@@ -948,7 +1004,7 @@ class NotifyAdActivity : AppCompatActivity() {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("NotifyAd", "通知广告加载成功")
                 Log.d("NotifyAd", "广告ID: ${adObject.adId}")
-                // 单位是分。Maven 上的 2.14.1 带 price 字段；定制的不带价格版本没有该字段，见「四、竞价回传」
+                // 单位是分。只有带价格的 2.14.1 有 price；用不带价格的 2.14.0 时删掉这行，见「四、竞价回传」
                 Log.d("NotifyAd", "价格: ${adObject.price}")
 
                 notifyAdObject = adObject
@@ -1009,7 +1065,7 @@ class NotifyAdActivity : AppCompatActivity() {
 
 当媒体使用 GroMore、TopOn 等第三方聚合平台，且本 SDK 作为竞价渠道参与竞价时，需通过竞价回传功能向本 SDK 通知竞价结果。
 
-竞价回传要用带价格的版本：Maven 上发布的 2.14.1 带 `price` 字段和 `sendWinNotification` / `sendLossNotification`。定制的不带价格版本没有这几个成员，代码里用到会编译不过，这种情况请联系运营。
+竞价回传要用带价格的 `2.14.1`：它有 `price` 字段和 `sendWinNotification` / `sendLossNotification`。不带价格的 `2.14.0`（同样发布在 Maven 上）没有这几个成员，代码里用到会编译不过。两个版本的区别见「一、依赖配置」。
 
 `mATFOAd` / `adObject` 都是 `onAdLoadSuccess` 回调里拿到的 `ATFOAd`，价格单位都是分。
 
