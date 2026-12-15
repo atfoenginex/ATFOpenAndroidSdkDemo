@@ -1,191 +1,183 @@
 package com.atfo.ad.demo.feed
 
 import android.os.Bundle
-import android.util.Log
+import android.view.View
 import android.widget.FrameLayout
-import androidx.appcompat.app.AppCompatActivity
+import android.widget.VideoView
+import androidx.core.view.isVisible
 import com.atfo.ad.core.ATFOAdLoader
-import com.atfo.ad.demo.config.DemoConfig
-import com.atfo.ad.demo.databinding.ActivityFeedSelfRenderAdBinding
-import com.atfo.ad.demo.utils.AdCategoryUtils
-import com.atfo.ad.demo.utils.AdPriceUtils
-import com.atfo.ad.demo.utils.applyStatusBarPadding
-import com.atfo.ad.demo.utils.dp
-import com.atfo.ad.demo.utils.lightStatusBar
-import com.atfo.ad.demo.view.SelfRenderAdView
+import com.atfo.ad.demo.AdActivity
+import com.atfo.ad.demo.BuildConfig
+import com.atfo.ad.demo.databinding.ViewSelfRenderAdBinding
 import com.atfo.ad.listener.ATFOAdError
 import com.atfo.ad.listener.AdInteractionListener
 import com.atfo.ad.model.ATFOAd
 import com.atfo.ad.model.ATFOAdSlot
+import com.atfo.ad.model.ATFONativeFeedAdData
 import com.atfo.ad.model.AdType
 import com.atfo.ad.model.hasRenderableMaterial
+import com.atfo.ad.model.primaryImageUrl
+import com.bumptech.glide.Glide
 
-/**
- * 信息流广告（宿主自渲染，render_type=1）：宿主按物料自建 UI，再走
- * [com.atfo.ad.model.ATFOAd.registerInteraction] 绑定点击/关闭与曝光，上报仍由 SDK 统一负责。
- * 模板渲染物料请看 [FeedAdActivity]。代码位取 `atfo.feedSelfRenderSlotId`，后台需配成「自渲染」。
- * 进页面不自动加载，点「加载广告」才发起请求，加载成功后点「展示广告」。
- * 本页只负责展示与回调，每个回调都打日志并追加到页面底部的 ConsoleView，不做任何跳转。
- */
-class FeedSelfRenderAdActivity : AppCompatActivity() {
-
-    private lateinit var binding: ActivityFeedSelfRenderAdBinding
-    private var loader: ATFOAdLoader? = null
-    private var feedAdObject: ATFOAd? = null
-
+class FeedSelfRenderAdActivity : AdActivity(
+    "信息流（自渲染）", "feedSelfRenderSlotId", BuildConfig.ATFO_FEED_SELF_RENDER_SLOT_ID,
+) {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lightStatusBar()
-        binding = ActivityFeedSelfRenderAdBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        binding.btnLoad.setOnClickListener { loadFeedAd() }
-        binding.btnShow.setOnClickListener { showFeedAd() }
-        binding.btnBack.setOnClickListener { finish() }
-        binding.buttonBar.applyStatusBarPadding()
+        page.destroy.visibility = View.VISIBLE
     }
 
-    private fun loadFeedAd() {
-        // 重新加载前先释放上一次的广告对象，并取消在途请求
-        releaseAd()
-        loader?.cancelLoad()
-        binding.adContainer.removeAllViews()
+    // 接入时照抄这段（开始）。page 来自 Demo 的布局，log 可替换为自己的日志方法。
+    private var loader: ATFOAdLoader? = null
+    private var ad: ATFOAd? = null
+    private var showing = false
 
-        val adSlot = ATFOAdSlot.Builder()
+    override fun loadAd(slotId: String) {
+        releaseAd()
+        val slot = ATFOAdSlot.Builder()
             .adType(AdType.FEED)
-            .slotId(DemoConfig.feedSelfRenderSlotId)
-            .size(1080, 1080)
+            .slotId(slotId)
+            .size(page.container.width, page.container.width)
             .extras(mapOf("scene" to "feed_list"))
             .build()
 
-        val adLoader = ATFOAdLoader(this, DemoConfig.debug)
-        loader = adLoader
-        adLoader.loadAd(adSlot, object : ATFOAdLoader.AdLoadListener {
+        val request = ATFOAdLoader(this, BuildConfig.ATFO_DEBUG)
+        loader = request
+        request.loadAd(slot, object : ATFOAdLoader.AdLoadListener {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
-                val msg = "信息流自渲染广告加载成功, adId=${adObject.adId}, price=${AdPriceUtils.getPrice(adObject)}, " +
-                        "renderType=${if (adObject.isNativeExpress()) "模板" else "自渲染"}, 行业=${AdCategoryUtils.describe(adObject)}"
-                logToConsole(msg)
-                feedAdObject = adObject
+                runOnUiThread {
+                    if (loader !== request) {
+                        adObject.destroy()
+                        return@runOnUiThread
+                    }
+                    loader = null
+                    ad = adObject
+                    log("onAdLoadSuccess adId=${adObject.adId} isNativeExpress=${adObject.isNativeExpress()}")
+                }
             }
 
             override fun onAdLoadFailed(error: ATFOAdError) {
-                val msg = "信息流自渲染广告加载失败, code=${error.code}, message=${error.message}"
-                logToConsole(msg, Log.ERROR)
+                runOnUiThread {
+                    if (loader !== request) return@runOnUiThread
+                    loader = null
+                    log("onAdLoadFailed code=${error.code} message=${error.message}")
+                }
             }
         })
     }
 
-    private fun showFeedAd() {
-        val adObject = feedAdObject
-        if (adObject == null) {
-            val msg = "尚未加载到广告，请先点击「加载广告」"
-            logToConsole(msg, Log.WARN)
-            return
-        }
-        if (!adObject.isValid()) {
-            val msg = "信息流自渲染广告已失效，请重新加载"
-            logToConsole(msg, Log.WARN)
-            return
-        }
-        if (adObject.isNativeExpress()) {
-            val msg = "该代码位返回的是模板渲染物料，请检查后台代码位配置"
-            logToConsole(msg, Log.WARN)
-            return
-        }
-        showSelfRenderAd(adObject)
-    }
+    override fun isAdValid() = ad?.isValid() == true
 
-    /** 宿主自渲染：卡片一律自建，SDK 给的 View 只是媒体位素材，不能当整张广告铺满。 */
-    private fun showSelfRenderAd(adObject: ATFOAd) {
-        val info = adObject.nativeInfo
-        if (info == null || !info.hasRenderableMaterial()) {
-            val msg = "自渲染广告物料为空或不足"
-            logToConsole(msg, Log.ERROR)
-            return
-        }
+    override fun showAd() {
+        if (showing) return log("广告正在展示")
+        val current = ad ?: return log("请先加载广告")
+        if (!current.isValid()) return log("广告已失效，请重新加载")
+        if (current.isNativeExpress()) return log("该广告位返回模板素材，请使用模板页")
+        val info = current.nativeInfo
+        if (info == null || !info.hasRenderableMaterial()) return log("缺少可展示的广告素材")
+        val media = current.getAdView()
+        if (info.sdkVideoRender && media == null) return log("缺少 SDK 视频视图")
 
-        val sdkMediaView = adObject.getAdView()
-        if (sdkMediaView == null && info.sdkVideoRender) {
-            Log.w(TAG, "sdkVideoRender=true 但 getAdView() 为空")
-            return
-        }
+        val listener = object : AdInteractionListener {
+            override fun onAdShowSuccess() = log("onAdShowSuccess")
+            override fun onAdExposed() = log("onAdExposed")
+            override fun onAdClicked() = log("onAdClicked")
 
-        val selfRenderView = SelfRenderAdView(this).apply {
-            attachMediaView(sdkMediaView)
-            bind(info)
-        }
-        binding.adContainer.addView(
-            selfRenderView,
-            FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                // 卡片自身不带外边距（merge 根带不了 MarginLayoutParams），由承载方设置
-                val margin = 12.dp(this@FeedSelfRenderAdActivity)
-                setMargins(margin, margin, margin, margin)
+            override fun onAdClosed() {
+                log("onAdClosed")
+                finishAd()
             }
+
+            override fun onAdShowFailed(errorCode: Int, errorMessage: String) {
+                log("onAdShowFailed code=$errorCode message=$errorMessage")
+                finishAd()
+            }
+
+            override fun onAdRenderFail(errorCode: Int, errorMessage: String) {
+                log("onAdRenderFail code=$errorCode message=$errorMessage")
+                finishAd()
+            }
+
+            private fun finishAd() = runOnUiThread {
+                if (ad === current) {
+                    showing = false
+                    releaseAd()
+                }
+            }
+        }
+        showing = true
+        // 自渲染先把宿主卡片加入视图树，再把曝光、点击、关闭交给 SDK。
+        val card = ViewSelfRenderAdBinding.inflate(layoutInflater, page.container, false)
+        bindCard(card, info, media)
+        page.container.addView(card.root)
+        current.registerInteraction(
+            container = card.root,
+            clickableViews = listOf(card.flMedia, card.tvTitle, card.tvDesc, card.flMore),
+            closeViews = listOf(card.ivClose),
+            interactionListener = listener,
         )
-        // 容器要先加入视图树，再绑定交互
-        // 角标统一由宿主按 adLogo 渲染（见 SelfRenderAdView），不传 adLogoParams，避免出现两个角标
-        adObject.registerInteraction(
-            container = selfRenderView,
-            clickableViews = selfRenderView.clickableViews(),
-            closeViews = selfRenderView.closeableViews(),
-            interactionListener = interactionListener()
-        )
     }
 
-    private fun interactionListener(): AdInteractionListener = object : AdInteractionListener {
-        override fun onAdShowSuccess() {
-            val msg = "信息流自渲染广告展示成功"
-            logToConsole(msg)
+    private var player: VideoView? = null
+
+    private fun bindCard(card: ViewSelfRenderAdBinding, info: ATFONativeFeedAdData, media: View?) {
+        card.tvTitle.text = info.title
+        card.tvDesc.text = info.description
+        card.tvSource.text = info.appInfo?.name ?: info.source
+        card.tvDesc.isVisible = !card.tvDesc.text.isNullOrBlank()
+        card.tvSource.isVisible = !card.tvSource.text.isNullOrBlank()
+
+        // 宿主绘制广告角标，注册交互时无需重复传入 adLogoParams。
+        val logo = info.adLogo
+        card.llBadge.clipToOutline = true
+        when {
+            !logo?.url.isNullOrBlank() -> Glide.with(this).load(logo?.url).into(card.ivBadgeLogo)
+            logo?.bitmap != null -> card.ivBadgeLogo.setImageBitmap(logo.bitmap)
+            else -> card.ivBadgeLogo.isVisible = false
         }
 
-        override fun onAdShowFailed(errorCode: Int, errorMessage: String) {
-            val msg = "信息流自渲染广告展示失败, code=$errorCode, message=$errorMessage"
-            logToConsole(msg, Log.ERROR)
+        val button = info.buttonText.orEmpty()
+        if (button.startsWith("https://") || button.startsWith("http://")) {
+            card.tvMore.isVisible = false
+            card.ivMoreImage.isVisible = true
+            Glide.with(this).load(button).into(card.ivMoreImage)
+        } else {
+            card.tvMore.text = button.ifBlank { "查看" }
         }
 
-        override fun onAdClicked() {
-            val msg = "信息流自渲染广告被点击"
-            logToConsole(msg)
-        }
-
-        override fun onAdClosed() {
-            val msg = "信息流自渲染广告被关闭"
-            logToConsole(msg)
-        }
-
-        override fun onAdRenderFail(errorCode: Int, errorMessage: String) {
-            val msg = "信息流自渲染广告渲染失败, code=$errorCode, message=$errorMessage"
-            logToConsole(msg, Log.ERROR)
-        }
-
-        override fun onAdExposed() {
-            val msg = "信息流自渲染广告曝光"
-            logToConsole(msg)
+        // getAdView() 只占媒体位。SDK 提供播放器时，宿主不再自行播放视频。
+        card.flMedia.clipToOutline = true
+        val videoUrl = info.videoUrl
+        val fill = FrameLayout.LayoutParams.MATCH_PARENT
+        when {
+            media != null -> card.flMedia.addView(media, fill, fill)
+            !videoUrl.isNullOrBlank() -> {
+                val video = VideoView(this)
+                player = video
+                card.flMedia.addView(video, fill, fill)
+                video.setOnPreparedListener {
+                    it.isLooping = true
+                    it.setVolume(0f, 0f)
+                    video.start()
+                }
+                video.setVideoPath(videoUrl)
+            }
+            else -> Glide.with(this).load(info.primaryImageUrl()).into(card.ivCover)
         }
     }
 
-    /** 打日志并追加到 ConsoleView（各回调统一走这里）；线程切换、格式化、清空都由 ConsoleView 负责。 */
-    private fun logToConsole(msg: String, priority: Int = Log.DEBUG) {
-        binding.consoleView.log(msg, priority, "ATFO${this::class.java.simpleName}")
-    }
-
-    /** 释放当前广告对象；重新加载前与 onDestroy 调用。 */
-    private fun releaseAd() {
-        feedAdObject?.destroy()
-        feedAdObject = null
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        releaseAd()
-        loader?.cancelLoad()
+    // 重新加载和 Activity.onDestroy 时调用。
+    override fun releaseAd() {
+        val pending = loader
         loader = null
-        binding.adContainer.removeAllViews()
+        pending?.cancelLoad()
+        val current = ad
+        ad = null
+        showing = false
+        current?.destroy()
+        player?.stopPlayback()
+        player = null
+        page.container.removeAllViews()
     }
-
-    private companion object {
-        const val TAG = "ATFOFeedSelfRenderAdActivity"
-    }
+    // 接入时照抄这段（结束）
 }

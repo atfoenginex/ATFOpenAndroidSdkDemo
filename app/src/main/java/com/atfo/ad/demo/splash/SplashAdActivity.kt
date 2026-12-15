@@ -1,132 +1,135 @@
 package com.atfo.ad.demo.splash
 
 import android.os.Bundle
-import android.util.Log
-import androidx.appcompat.app.AppCompatActivity
+import android.view.View
 import com.atfo.ad.core.ATFOAdLoader
-import com.atfo.ad.demo.config.DemoConfig
-import com.atfo.ad.demo.databinding.ActivitySplashAdBinding
-import com.atfo.ad.demo.utils.AdCategoryUtils
-import com.atfo.ad.demo.utils.AdPriceUtils
-import com.atfo.ad.demo.utils.applyStatusBarPadding
-import com.atfo.ad.demo.utils.lightStatusBar
+import com.atfo.ad.demo.AdActivity
+import com.atfo.ad.demo.BuildConfig
 import com.atfo.ad.listener.ATFOAdError
 import com.atfo.ad.listener.AdInteractionListener
 import com.atfo.ad.model.ATFOAd
 import com.atfo.ad.model.ATFOAdSlot
 import com.atfo.ad.model.AdType
 
-/**
- * 开屏广告：进页面不自动加载，点「加载广告」才发起请求，成功后点「展示广告」渲染到容器。
- * 本页只负责展示与回调，每个回调都打日志并追加到页面底部的 ConsoleView，不弹 Toast，不做任何跳转。
- * timeout 不在本地设置，统一由管理后台下发。
- */
-class SplashAdActivity : AppCompatActivity() {
-
-    private lateinit var binding: ActivitySplashAdBinding
-    private var loader: ATFOAdLoader? = null
-    private var splashAdObject: ATFOAd? = null
-
+class SplashAdActivity : AdActivity(
+    "开屏", "splashSlotId", BuildConfig.ATFO_SPLASH_SLOT_ID,
+) {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lightStatusBar()
-        binding = ActivitySplashAdBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        binding.btnLoad.setOnClickListener { loadSplashAd() }
-        binding.btnShow.setOnClickListener { showSplashAd() }
-        binding.btnBack.setOnClickListener { finish() }
-        binding.buttonBar.applyStatusBarPadding()
+        page.autoShow.visibility = View.VISIBLE
     }
 
-    private fun loadSplashAd() {
-        // 重新加载前先释放上一次的广告对象，并取消在途请求
-        releaseAd()
-        loader?.cancelLoad()
-        binding.adContainer.removeAllViews()
+    // 接入时照抄这段（开始）。page 来自 Demo 的布局，log 可替换为自己的日志方法。
+    private var loader: ATFOAdLoader? = null
+    private var ad: ATFOAd? = null
+    private var showing = false
+    private var resumed = false
+    private var pendingAutoShow = false
 
-        val adSlot = ATFOAdSlot.Builder()
+    override fun loadAd(slotId: String) {
+        releaseAd()
+        val slot = ATFOAdSlot.Builder()
             .adType(AdType.SPLASH)
-            .slotId(DemoConfig.slotIdOf(AdType.SPLASH))
-            .size(1080, 1920)
+            .slotId(slotId)
+            .size(page.splashContainer.width, page.splashContainer.height)
             .build()
 
-        val adLoader = ATFOAdLoader(this, DemoConfig.debug)
-        loader = adLoader
-        adLoader.loadAd(adSlot, object : ATFOAdLoader.AdLoadListener {
+        val request = ATFOAdLoader(this, BuildConfig.ATFO_DEBUG)
+        loader = request
+        request.loadAd(slot, object : ATFOAdLoader.AdLoadListener {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
-                val msg = "开屏广告加载成功, adId=${adObject.adId}, price=${AdPriceUtils.getPrice(adObject)}, 行业=${AdCategoryUtils.describe(adObject)}"
-                logToConsole(msg)
-                splashAdObject = adObject
+                runOnUiThread {
+                    if (loader !== request) {
+                        adObject.destroy()
+                        return@runOnUiThread
+                    }
+                    loader = null
+                    ad = adObject
+                    log("onAdLoadSuccess adId=${adObject.adId}")
+                    pendingAutoShow = page.autoShow.isChecked
+                    tryAutoShow()
+                }
             }
 
             override fun onAdLoadFailed(error: ATFOAdError) {
-                val msg = "开屏广告加载失败, code=${error.code}, message=${error.message}"
-                logToConsole(msg, Log.ERROR)
+                runOnUiThread {
+                    if (loader !== request) return@runOnUiThread
+                    loader = null
+                    log("onAdLoadFailed code=${error.code} message=${error.message}")
+                }
             }
         })
     }
 
-    private fun showSplashAd() {
-        val adObject = splashAdObject
-        if (adObject == null) {
-            val msg = "尚未加载到广告，请先点击「加载广告」"
-            logToConsole(msg, Log.WARN)
-            return
-        }
-        if (!adObject.isValid()) {
-            val msg = "开屏广告已失效，请重新加载"
-            logToConsole(msg, Log.WARN)
-            return
-        }
-        adObject.showAd(binding.adContainer, object : AdInteractionListener {
-            override fun onAdShowSuccess() {
-                val msg = "开屏广告展示成功"
-                logToConsole(msg)
+    override fun isAdValid() = ad?.isValid() == true
+
+    // 广告在后台加载完成时，等页面回到前台再展示。
+    override fun onResume() {
+        super.onResume()
+        resumed = true
+        tryAutoShow()
+    }
+
+    override fun onPause() {
+        resumed = false
+        super.onPause()
+    }
+
+    private fun tryAutoShow() {
+        if (!pendingAutoShow || !resumed) return
+        pendingAutoShow = false
+        if (!isFinishing && page.autoShow.isChecked) showAd()
+    }
+
+    override fun showAd() {
+        if (showing) return log("广告正在展示")
+        val current = ad ?: return log("请先加载广告")
+        if (!current.isValid()) return log("广告已失效，请重新加载")
+
+        val listener = object : AdInteractionListener {
+            override fun onAdShowSuccess() = log("onAdShowSuccess")
+            override fun onAdExposed() = log("onAdExposed")
+            override fun onAdClicked() = log("onAdClicked")
+
+            override fun onAdClosed() {
+                log("onAdClosed")
+                finishAd()
             }
 
             override fun onAdShowFailed(errorCode: Int, errorMessage: String) {
-                val msg = "开屏广告展示失败, code=$errorCode, message=$errorMessage"
-                logToConsole(msg, Log.ERROR)
-            }
-
-            override fun onAdClicked() {
-                val msg = "开屏广告被点击"
-                logToConsole(msg)
-            }
-
-            override fun onAdClosed() {
-                val msg = "开屏广告被关闭"
-                logToConsole(msg)
+                log("onAdShowFailed code=$errorCode message=$errorMessage")
+                finishAd()
             }
 
             override fun onAdRenderFail(errorCode: Int, errorMessage: String) {
-                val msg = "开屏广告渲染失败, code=$errorCode, message=$errorMessage"
-                logToConsole(msg, Log.ERROR)
+                log("onAdRenderFail code=$errorCode message=$errorMessage")
+                finishAd()
             }
 
-            override fun onAdExposed() {
-                val msg = "开屏广告曝光"
-                logToConsole(msg)
+            private fun finishAd() = runOnUiThread {
+                if (ad === current) {
+                    showing = false
+                    releaseAd()
+                }
             }
-        })
+        }
+        showing = true
+        page.splashContainer.visibility = View.VISIBLE
+        current.showAd(page.splashContainer, listener)
     }
 
-    /** 打日志并追加到 ConsoleView（各回调统一走这里）；线程切换、格式化、清空都由 ConsoleView 负责。 */
-    private fun logToConsole(msg: String, priority: Int = Log.DEBUG) {
-        binding.consoleView.log(msg, priority, "ATFO${this::class.java.simpleName}")
-    }
-
-    /** 释放当前广告对象；重新加载前与 onDestroy 调用。 */
-    private fun releaseAd() {
-        splashAdObject?.destroy()
-        splashAdObject = null
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        releaseAd()
-        loader?.cancelLoad()
+    // 重新加载和 Activity.onDestroy 时调用。
+    override fun releaseAd() {
+        pendingAutoShow = false
+        val pending = loader
         loader = null
-        // ConsoleView 随页面销毁一并销毁，日志天然清空，无需额外处理
+        pending?.cancelLoad()
+        val current = ad
+        ad = null
+        showing = false
+        current?.destroy()
+        page.splashContainer.removeAllViews()
+        page.splashContainer.visibility = View.INVISIBLE
     }
+    // 接入时照抄这段（结束）
 }
