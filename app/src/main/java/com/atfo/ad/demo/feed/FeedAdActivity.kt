@@ -1,143 +1,122 @@
 package com.atfo.ad.demo.feed
 
 import android.os.Bundle
-import android.util.Log
-import android.widget.FrameLayout
-import androidx.appcompat.app.AppCompatActivity
+import android.view.View
 import com.atfo.ad.core.ATFOAdLoader
-import com.atfo.ad.demo.config.DemoConfig
-import com.atfo.ad.demo.databinding.ActivityFeedAdBinding
-import com.atfo.ad.demo.utils.AdCategoryUtils
-import com.atfo.ad.demo.utils.AdPriceUtils
-import com.atfo.ad.demo.utils.applyStatusBarPadding
-import com.atfo.ad.demo.utils.lightStatusBar
+import com.atfo.ad.demo.AdActivity
+import com.atfo.ad.demo.BuildConfig
 import com.atfo.ad.listener.ATFOAdError
 import com.atfo.ad.listener.AdInteractionListener
 import com.atfo.ad.model.ATFOAd
 import com.atfo.ad.model.ATFOAdSlot
 import com.atfo.ad.model.AdType
 
-/**
- * 信息流广告（模板渲染）：物料由 SDK 渲染，直接 [com.atfo.ad.model.ATFOAd.showAd] 到容器。
- * 代码位取 `atfo.feedSlotId`，后台需配成「ATFO 模板渲染」；自渲染物料见 [FeedSelfRenderAdActivity]。
- * 进页面不自动加载，点「加载广告」才发起请求，加载成功后点「展示广告」。
- * 本页只负责展示与回调，每个回调都打日志并追加到页面底部的 ConsoleView，不做任何跳转。
- */
-class FeedAdActivity : AppCompatActivity() {
-
-    private lateinit var binding: ActivityFeedAdBinding
-    private var loader: ATFOAdLoader? = null
-    private var feedAdObject: ATFOAd? = null
-
+class FeedAdActivity : AdActivity(
+    "信息流（模板）", "feedSlotId", BuildConfig.ATFO_FEED_SLOT_ID,
+) {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lightStatusBar()
-        binding = ActivityFeedAdBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        binding.btnLoad.setOnClickListener { loadFeedAd() }
-        binding.btnShow.setOnClickListener { showFeedAd() }
-        binding.btnBack.setOnClickListener { finish() }
-        binding.buttonBar.applyStatusBarPadding()
+        page.destroy.visibility = View.VISIBLE
     }
 
-    private fun loadFeedAd() {
-        // 重新加载前先释放上一次的广告对象，并取消在途请求
-        releaseAd()
-        loader?.cancelLoad()
-        binding.adContainer.removeAllViews()
+    // 接入时照抄这段（开始）。page 来自 Demo 的布局，log 可替换为自己的日志方法。
+    private var loader: ATFOAdLoader? = null
+    private var ad: ATFOAd? = null
+    private var showing = false
 
-        val adSlot = ATFOAdSlot.Builder()
+    override fun loadAd(slotId: String) {
+        val metrics = resources.displayMetrics
+        val (widthPx, heightPx) = templateSize(metrics.widthPixels, metrics.density)
+        releaseAd()
+        val slot = ATFOAdSlot.Builder()
             .adType(AdType.FEED)
-            .slotId(DemoConfig.slotIdOf(AdType.FEED))
-            .size(1080, 1080)
+            .slotId(slotId)
+            .size(widthPx, heightPx)
             .extras(mapOf("scene" to "feed_list"))
             .build()
 
-        val adLoader = ATFOAdLoader(this, DemoConfig.debug)
-        loader = adLoader
-        adLoader.loadAd(adSlot, object : ATFOAdLoader.AdLoadListener {
+        val request = ATFOAdLoader(this, BuildConfig.ATFO_DEBUG)
+        loader = request
+        request.loadAd(slot, object : ATFOAdLoader.AdLoadListener {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
-                val msg = "信息流广告加载成功, adId=${adObject.adId}, price=${AdPriceUtils.getPrice(adObject)}, " +
-                        "renderType=${if (adObject.isNativeExpress()) "模板" else "自渲染"}, 行业=${AdCategoryUtils.describe(adObject)}"
-                logToConsole(msg)
-                feedAdObject = adObject
+                runOnUiThread {
+                    if (loader !== request) {
+                        adObject.destroy()
+                        return@runOnUiThread
+                    }
+                    loader = null
+                    ad = adObject
+                    log("onAdLoadSuccess adId=${adObject.adId} isNativeExpress=${adObject.isNativeExpress()}")
+                }
             }
 
             override fun onAdLoadFailed(error: ATFOAdError) {
-                val msg = "信息流广告加载失败, code=${error.code}, message=${error.message}"
-                logToConsole(msg, Log.ERROR)
+                runOnUiThread {
+                    if (loader !== request) return@runOnUiThread
+                    loader = null
+                    log("onAdLoadFailed code=${error.code} message=${error.message}")
+                }
             }
         })
     }
 
-    private fun showFeedAd() {
-        val adObject = feedAdObject
-        if (adObject == null) {
-            val msg = "尚未加载到广告，请先点击「加载广告」"
-            logToConsole(msg, Log.WARN)
-            return
+    override fun isAdValid() = ad?.isValid() == true
+
+    override fun showAd() {
+        if (showing) return log("广告正在展示")
+        val current = ad ?: return log("请先加载广告")
+        if (!current.isValid()) return log("广告已失效，请重新加载")
+        if (!current.isNativeExpress()) return log("该广告位返回自渲染素材，请使用自渲染页")
+
+        val listener = object : AdInteractionListener {
+            override fun onAdShowSuccess() = log("onAdShowSuccess")
+            override fun onAdExposed() = log("onAdExposed")
+            override fun onAdClicked() = log("onAdClicked")
+
+            override fun onAdClosed() {
+                log("onAdClosed")
+                finishAd()
+            }
+
+            override fun onAdShowFailed(errorCode: Int, errorMessage: String) {
+                log("onAdShowFailed code=$errorCode message=$errorMessage")
+                finishAd()
+            }
+
+            override fun onAdRenderFail(errorCode: Int, errorMessage: String) {
+                log("onAdRenderFail code=$errorCode message=$errorMessage")
+                finishAd()
+            }
+
+            private fun finishAd() = runOnUiThread {
+                if (ad === current) {
+                    showing = false
+                    releaseAd()
+                }
+            }
         }
-        if (!adObject.isValid()) {
-            val msg = "信息流广告已失效，请重新加载"
-            logToConsole(msg, Log.WARN)
-            return
-        }
-        if (!adObject.isNativeExpress()) {
-            val msg = "该代码位返回的是自渲染物料，请用信息流自渲染页展示"
-            logToConsole(msg, Log.WARN)
-            return
-        }
-        adObject.showAd(binding.adContainer, interactionListener())
+        showing = true
+        current.showAd(page.container, listener)
     }
 
-    private fun interactionListener(): AdInteractionListener = object : AdInteractionListener {
-        override fun onAdShowSuccess() {
-            val msg = "信息流广告展示成功"
-            logToConsole(msg)
-        }
-
-        override fun onAdShowFailed(errorCode: Int, errorMessage: String) {
-            val msg = "信息流广告展示失败, code=$errorCode, message=$errorMessage"
-            logToConsole(msg, Log.ERROR)
-        }
-
-        override fun onAdClicked() {
-            val msg = "信息流广告被点击"
-            logToConsole(msg)
-        }
-
-        override fun onAdClosed() {
-            val msg = "信息流广告被关闭"
-            logToConsole(msg)
-        }
-
-        override fun onAdRenderFail(errorCode: Int, errorMessage: String) {
-            val msg = "信息流广告渲染失败, code=$errorCode, message=$errorMessage"
-            logToConsole(msg, Log.ERROR)
-        }
-
-        override fun onAdExposed() {
-            val msg = "信息流广告曝光"
-            logToConsole(msg)
-        }
-    }
-
-    /** 打日志并追加到 ConsoleView（各回调统一走这里）；线程切换、格式化、清空都由 ConsoleView 负责。 */
-    private fun logToConsole(msg: String, priority: Int = Log.DEBUG) {
-        binding.consoleView.log(msg, priority, "ATFO${this::class.java.simpleName}")
-    }
-
-    /** 释放当前广告对象；重新加载前与 onDestroy 调用。 */
-    private fun releaseAd() {
-        feedAdObject?.destroy()
-        feedAdObject = null
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        releaseAd()
-        loader?.cancelLoad()
+    // 重新加载和 Activity.onDestroy 时调用。
+    override fun releaseAd() {
+        val pending = loader
         loader = null
-        binding.adContainer.removeAllViews()
+        pending?.cancelLoad()
+        val current = ad
+        ad = null
+        showing = false
+        current?.destroy()
+        page.container.removeAllViews()
     }
 }
+
+// 屏宽换算时加 0.5dp，左右各留 16dp。200dp 是请求高度，容器仍按内容自适应。
+internal fun templateSize(screenWidthPx: Int, density: Float): Pair<Int, Int> {
+    val screenWidthDp = screenWidthPx / density + 0.5f
+    val widthPx = ((screenWidthDp - 32) * density).toInt()
+    val heightPx = (200 * density).toInt()
+    return widthPx to heightPx
+}
+// 接入时照抄这段（结束）

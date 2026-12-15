@@ -1,193 +1,56 @@
-<?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/page_bg"
-    android:fillViewport="true"
-    android:scrollbars="none">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Page">
+    <LinearLayout style="@style/Row">
+        <TextView android:id="@+id/title" style="@style/Heading" android:text="ATFO 广告接入示例" />
+        <Button android:id="@+id/settings" style="@style/Link" android:text="设置" />
+    </LinearLayout>
 
-    <LinearLayout
+    <com.atfo.ad.demo.view.ControlsScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:fontFamily="sans-serif-medium"
-            android:text="ATFO 广告 SDK 接入示例"
-            android:textColor="@color/ad_title"
-            android:textSize="22sp" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:textColor="@color/ad_desc"
-            android:textSize="13sp" />
-
-        <!-- 接入参数自检与版本号收进设置页 -->
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:layout_marginTop="24dp"
-            android:paddingStart="4dp"
-            android:text="广告类型"
-            android:textColor="@color/ad_desc"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <!-- 入口列表：白底圆角容器 + 分隔线，圆角背景与广告卡片共用一份 drawable -->
+        android:layout_height="wrap_content">
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_ad_card"
-            android:elevation="1dp"
             android:orientation="vertical">
-
             <LinearLayout
-                android:id="@+id/row_splash"
-                style="@style/Widget.AtfoDemo.EntryRow">
-
-                <LinearLayout style="@style/Widget.AtfoDemo.EntryRowText">
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowTitle"
-                        android:text="开屏广告" />
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowDesc"
-                        android:text="App 启动时全屏展示" />
-                </LinearLayout>
-
-                <ImageView style="@style/Widget.AtfoDemo.EntryRowChevron" />
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_status"
+                android:orientation="vertical"
+                android:padding="14dp">
+                <TextView
+                    android:id="@+id/account"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="4dp"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="15sp" />
+                <TextView
+                    android:id="@+id/state"
+                    style="@style/Label"
+                    android:textColor="@color/accent"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-            <View style="@style/Widget.AtfoDemo.EntryRowDivider" />
-
-            <LinearLayout
-                android:id="@+id/row_feed"
-                style="@style/Widget.AtfoDemo.EntryRow">
-
-                <LinearLayout style="@style/Widget.AtfoDemo.EntryRowText">
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowTitle"
-                        android:text="信息流广告（模板渲染）" />
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowDesc"
-                        android:text="SDK 渲染整张卡片，宿主只提供容器" />
-                </LinearLayout>
-
-                <ImageView style="@style/Widget.AtfoDemo.EntryRowChevron" />
+            <LinearLayout style="@style/Row">
+                <Button android:id="@+id/splash" style="@style/Action" android:text="开屏" />
+                <Button android:id="@+id/interstitial" style="@style/Action" android:layout_marginStart="8dp" android:text="插屏" />
             </LinearLayout>
-
-            <View style="@style/Widget.AtfoDemo.EntryRowDivider" />
-
-            <LinearLayout
-                android:id="@+id/row_feed_self_render"
-                style="@style/Widget.AtfoDemo.EntryRow">
-
-                <LinearLayout style="@style/Widget.AtfoDemo.EntryRowText">
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowTitle"
-                        android:text="信息流广告（宿主自渲染）" />
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowDesc"
-                        android:text="宿主渲染卡片，SDK 提供物料" />
-                </LinearLayout>
-
-                <ImageView style="@style/Widget.AtfoDemo.EntryRowChevron" />
+            <LinearLayout style="@style/Row">
+                <Button android:id="@+id/reward" style="@style/Action" android:text="激励视频" />
+                <Button android:id="@+id/notifyAd" style="@style/Action" android:layout_marginStart="8dp" android:text="通知栏" />
             </LinearLayout>
-
-            <View style="@style/Widget.AtfoDemo.EntryRowDivider" />
-
-            <LinearLayout
-                android:id="@+id/row_interstitial"
-                style="@style/Widget.AtfoDemo.EntryRow">
-
-                <LinearLayout style="@style/Widget.AtfoDemo.EntryRowText">
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowTitle"
-                        android:text="插屏广告" />
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowDesc"
-                        android:text="场景切换时弹窗展示" />
-                </LinearLayout>
-
-                <ImageView style="@style/Widget.AtfoDemo.EntryRowChevron" />
-            </LinearLayout>
-
-            <View style="@style/Widget.AtfoDemo.EntryRowDivider" />
-
-            <LinearLayout
-                android:id="@+id/row_reward"
-                style="@style/Widget.AtfoDemo.EntryRow">
-
-                <LinearLayout style="@style/Widget.AtfoDemo.EntryRowText">
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowTitle"
-                        android:text="激励视频" />
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowDesc"
-                        android:text="观看完成后再发放奖励" />
-                </LinearLayout>
-
-                <ImageView style="@style/Widget.AtfoDemo.EntryRowChevron" />
-            </LinearLayout>
-
-            <View style="@style/Widget.AtfoDemo.EntryRowDivider" />
-
-            <LinearLayout
-                android:id="@+id/row_notify"
-                style="@style/Widget.AtfoDemo.EntryRow">
-
-                <LinearLayout style="@style/Widget.AtfoDemo.EntryRowText">
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowTitle"
-                        android:text="通知广告" />
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowDesc"
-                        android:text="通知栏样式，可带视频素材" />
-                </LinearLayout>
-
-                <ImageView style="@style/Widget.AtfoDemo.EntryRowChevron" />
-            </LinearLayout>
-
-            <View style="@style/Widget.AtfoDemo.EntryRowDivider" />
-
-            <LinearLayout
-                android:id="@+id/row_settings"
-                style="@style/Widget.AtfoDemo.EntryRow">
-
-                <LinearLayout style="@style/Widget.AtfoDemo.EntryRowText">
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowTitle"
-                        android:text="设置" />
-
-                    <TextView
-                        style="@style/Widget.AtfoDemo.EntryRowDesc"
-                        android:text="接入参数、SDK Debug 面板、切换代码位" />
-                </LinearLayout>
-
-                <ImageView style="@style/Widget.AtfoDemo.EntryRowChevron" />
+            <LinearLayout style="@style/Row">
+                <Button android:id="@+id/feed" style="@style/Action" android:text="信息流（模板）" />
+                <Button android:id="@+id/nativeFeed" style="@style/Action" android:layout_marginStart="8dp" android:text="信息流（自渲染）" />
             </LinearLayout>
         </LinearLayout>
+    </com.atfo.ad.demo.view.ControlsScrollView>
 
-    </LinearLayout>
-</ScrollView>
+    <com.atfo.ad.demo.view.ConsoleView
+        android:id="@+id/console"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1" />
+</LinearLayout>

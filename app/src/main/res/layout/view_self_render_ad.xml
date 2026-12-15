@@ -1,8 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?><!-- merge：渲染根就是 SelfRenderAdView（FrameLayout），不再套一层容器。
-     卡片视觉（背景/圆角/高程）在代码里设置，外边距由承载方设置，见 SelfRenderAdView。 -->
-<merge xmlns:android="http://schemas.android.com/apk/res/android"
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    tools:parentTag="android.widget.FrameLayout">
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_ad_card">
 
     <!-- 左图右文 -->
     <LinearLayout
@@ -12,7 +13,7 @@
         android:orientation="horizontal"
         android:padding="12dp">
 
-        <!-- 媒体位：封面垫底、播放器覆盖其上，统一圆角裁剪（clipToOutline 在代码里开，见 SelfRenderAdView）
+        <!-- 媒体位：封面垫底、播放器覆盖其上，统一圆角裁剪（clipToOutline 在代码里开，见 FeedSelfRenderAdActivity）
              不用 Glide RoundedCorners，避免视图未测量时双重缩放导致图片变形 -->
         <FrameLayout
             android:id="@+id/flMedia"
@@ -82,17 +83,18 @@
                 <LinearLayout
                     android:id="@+id/llBadge"
                     android:layout_width="wrap_content"
-                    android:layout_height="14dp"
+                    android:layout_height="wrap_content"
+                    android:minHeight="16dp"
                     android:background="@drawable/bg_ad_badge_wrapper"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:visibility="gone"
-                    tools:visibility="visible">
+                    android:visibility="visible">
 
                     <ImageView
                         android:id="@+id/ivBadgeLogo"
                         android:layout_width="wrap_content"
-                        android:layout_height="match_parent"
+                        android:maxWidth="44dp"
+                        android:layout_height="16dp"
                         android:adjustViewBounds="true"
                         android:contentDescription="@null"
                         android:scaleType="fitXY" />
@@ -138,6 +140,8 @@
                         android:id="@+id/ivMoreImage"
                         android:layout_width="wrap_content"
                         android:layout_height="28dp"
+                        android:adjustViewBounds="true"
+                        android:maxWidth="84dp"
                         android:contentDescription="@null"
                         android:scaleType="fitCenter"
                         android:visibility="gone" />
@@ -154,7 +158,7 @@
         android:layout_gravity="top|end"
         android:layout_margin="6dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:contentDescription="@null"
+        android:contentDescription="关闭广告"
         android:padding="2dp"
         android:src="@drawable/ic_close" />
-</merge>
+</FrameLayout>

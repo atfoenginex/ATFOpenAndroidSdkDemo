@@ -3,46 +3,42 @@ package com.atfo.ad.demo
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import com.atfo.ad.core.ATFOADSDKManager
 import com.atfo.ad.demo.databinding.ActivityMainBinding
 import com.atfo.ad.demo.feed.FeedAdActivity
 import com.atfo.ad.demo.feed.FeedSelfRenderAdActivity
 import com.atfo.ad.demo.interstitial.InterstitialAdActivity
 import com.atfo.ad.demo.notify.NotifyAdActivity
 import com.atfo.ad.demo.reward.RewardAdActivity
-import com.atfo.ad.demo.splash.SplashAdActivity
 import com.atfo.ad.demo.settings.SettingsActivity
-import com.atfo.ad.demo.utils.applySystemBarPadding
-import com.atfo.ad.demo.utils.lightStatusBar
+import com.atfo.ad.demo.splash.SplashAdActivity
+import com.atfo.ad.demo.utils.showPage
 
-/**
- * 入口页：按广告类型分别演示接入方式。
- */
 class MainActivity : AppCompatActivity() {
-
-    private lateinit var binding: ActivityMainBinding
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        lightStatusBar()
-        binding.main.applySystemBarPadding()
+        val page = ActivityMainBinding.inflate(layoutInflater)
+        showPage(page.root)
 
-        launch(binding.rowSplash, SplashAdActivity::class.java)
-        launch(binding.rowFeed, FeedAdActivity::class.java)
-        launch(binding.rowFeedSelfRender, FeedSelfRenderAdActivity::class.java)
-        launch(binding.rowInterstitial, InterstitialAdActivity::class.java)
-        launch(binding.rowReward, RewardAdActivity::class.java)
-        launch(binding.rowNotify, NotifyAdActivity::class.java)
-        launch(binding.rowSettings, SettingsActivity::class.java)
+        val app = application as AtfoDemoApplication
+        val version = ATFOADSDKManager.getInstance().getSDKVersion()
+        page.account.text = "SDK  $version\nAppID  ${app.config.appId}\n环境  ${app.config.environment}"
+        app.initState.observe(this) {
+            page.state.text = it.message
+            page.console.log(it.message, it.time)
+        }
+
+        open(page.settings, SettingsActivity::class.java)
+        open(page.splash, SplashAdActivity::class.java)
+        open(page.interstitial, InterstitialAdActivity::class.java)
+        open(page.reward, RewardAdActivity::class.java)
+        open(page.feed, FeedAdActivity::class.java)
+        open(page.nativeFeed, FeedSelfRenderAdActivity::class.java)
+        open(page.notifyAd, NotifyAdActivity::class.java)
     }
 
-    private fun launch(row: View, target: Class<out AppCompatActivity>) {
-        row.setOnClickListener {
-            startActivity(Intent(this, target))
-        }
+    private fun open(button: View, target: Class<out AppCompatActivity>) {
+        button.setOnClickListener { startActivity(Intent(this, target)) }
     }
 }

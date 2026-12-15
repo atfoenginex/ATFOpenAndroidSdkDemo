@@ -1,0 +1,70 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <LinearLayout style="@style/Page">
+        <LinearLayout style="@style/Row">
+            <TextView android:id="@+id/title" style="@style/Heading" android:text="广告" />
+            <Button android:id="@+id/back" style="@style/Link" android:text="返回" />
+        </LinearLayout>
+
+        <com.atfo.ad.demo.view.ControlsScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView style="@style/Label" android:labelFor="@id/slot" android:text="广告位 ID" />
+                <LinearLayout style="@style/Row">
+                    <EditText
+                        android:id="@+id/slot"
+                        style="@style/Field"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:imeOptions="actionDone"
+                        android:saveEnabled="false" />
+                    <Button android:id="@+id/reset" style="@style/Link" android:text="恢复默认" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/autoShow"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="加载后自动展示"
+                    android:visibility="gone" />
+                <TextView
+                    android:id="@+id/notice"
+                    style="@style/Label"
+                    android:layout_marginBottom="10dp"
+                    android:text="通知栏广告由 SDK 挂在当前窗口顶部，展示后可在这里关闭。"
+                    android:visibility="gone" />
+                <FrameLayout
+                    android:id="@+id/container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <LinearLayout style="@style/Row">
+                    <Button android:id="@+id/load" style="@style/Action" android:text="加载" />
+                    <Button android:id="@+id/check" style="@style/Action.Secondary" android:text="是否有效" />
+                    <Button android:id="@+id/show" style="@style/Action" android:layout_marginStart="6dp" android:text="展示" />
+                    <Button android:id="@+id/destroy" style="@style/Action.Secondary" android:text="销毁" android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.atfo.ad.demo.view.ControlsScrollView>
+
+        <com.atfo.ad.demo.view.ConsoleView
+            android:id="@+id/console"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+    <!-- 开屏展示时覆盖操作区，关闭后露出原页面。 -->
+    <FrameLayout
+        android:id="@+id/splashContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="?attr/colorSurface"
+        android:clickable="true"
+        android:visibility="invisible" />
+</FrameLayout>
