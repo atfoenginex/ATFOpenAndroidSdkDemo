@@ -5,7 +5,7 @@
 项目实际依赖版本由 [版本目录](gradle/libs.versions.toml) 的 `atfoCore` 统一指定。下方徽标由仓库工作流更新，表示 Maven 上的最新版本。
 
 <!-- SDK-VERSION:START -->
-![SDK 最新版本](https://img.shields.io/badge/SDK%20最新版本-2.14.1-1677FF?logo=android&logoColor=white&style=for-the-badge)
+![SDK 最新版本](https://img.shields.io/badge/SDK%20最新版本-2.15.0-1677FF?logo=android&logoColor=white&style=for-the-badge)
 
 <font color="red">⚠️ 版本号最新不代表合入我们最新的功能，使用版本号前请联系我们的商务。</font>
 <!-- SDK-VERSION:END -->
