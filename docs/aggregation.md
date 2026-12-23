@@ -97,43 +97,43 @@ dependencyResolutionManagement {
 
 2、在项目的 app 下的 `build.gradle.kts` 中添加依赖：
 
-**最新版本号：2.14.1**
+**最新版本号：2.16.0**
 
-Maven 上同时发布两个版本，按商务约定选一个，core 和所有 adapter 用同一个版本号：
+2.16.0 不提供价格字段和竞价回传。广告和配置请求使用 Token V2 签名，接入方无需自行签名。
+
+请按商务约定选择版本，core 和所有适配器使用同一版本号。
 
 | 版本 | 价格 | 说明 |
 |---|---|---|
 | `2.14.1` | 带价格 | 广告对象有 `price`（分），支持竞价回传 `sendWinNotification` / `sendLossNotification`，见「四、竞价回传」 |
-| `2.14.0` | 不带价格 | 没有 `price` 和竞价回传，示例代码里用到这几个成员的行要删掉，其他接口相同 |
+| `2.16.0` | 不带价格 | 不提供价格字段和竞价回传 |
 
 ```kotlin
 dependencies {
     // ATFO 广告核心组件
-    implementation("com.atfo.ad:core:2.14.1")
+    implementation("com.atfo.ad:core:2.16.0")
     // 百度
-    implementation("com.atfo.ad.adapt:adapt-baidu:2.14.1")
+    implementation("com.atfo.ad.adapt:adapt-baidu:2.16.0")
     // 倍孜
-    implementation("com.atfo.ad.adapt:adapt-bz:2.14.1")
+    implementation("com.atfo.ad.adapt:adapt-bz:2.16.0")
     // 优量汇（广点通）
-    implementation("com.atfo.ad.adapt:adapt-gdt:2.14.1")
+    implementation("com.atfo.ad.adapt:adapt-gdt:2.16.0")
     // GroMore（穿山甲聚合）
-    implementation("com.atfo.ad.adapt:adapt-gromore:2.14.1")
+    implementation("com.atfo.ad.adapt:adapt-gromore:2.16.0")
     // 快手
-    implementation("com.atfo.ad.adapt:adapt-ks:2.14.1")
+    implementation("com.atfo.ad.adapt:adapt-ks:2.16.0")
     // 美数
-    implementation("com.atfo.ad.adapt:adapt-ms:2.14.1")
+    implementation("com.atfo.ad.adapt:adapt-ms:2.16.0")
     // 汇川
-    implementation("com.atfo.ad.adapt:adapt-noah:2.14.1")
+    implementation("com.atfo.ad.adapt:adapt-noah:2.16.0")
     // 趣盟
-    implementation("com.atfo.ad.adapt:adapt-qumeng:2.14.1")
+    implementation("com.atfo.ad.adapt:adapt-qumeng:2.16.0")
     // 优酷
-    implementation("com.atfo.ad.adapt:adapt-yk:2.14.1")
+    implementation("com.atfo.ad.adapt:adapt-yk:2.16.0")
     // Sigmob
-    implementation("com.atfo.ad.adapt:adapt-sigmob:2.14.1")
+    implementation("com.atfo.ad.adapt:adapt-sigmob:2.16.0")
     // 旺脉
-    implementation("com.atfo.ad.adapt:adapt-wm:2.14.1")
-    // TopOn 自定义广告平台（需宿主自带 TopOn SDK）
-    implementation("com.atfo.ad.adapt:adapt-topon-adn:2.14.1")
+    implementation("com.atfo.ad.adapt:adapt-wm:2.16.0")
 
     // 网络库：SDK 用到 OkHttp 但不传递引入，宿主必须自己加（版本见「十二」）
     implementation("com.squareup.okhttp3:okhttp:4.9.0")
@@ -141,6 +141,8 @@ dependencies {
 ```
 
 三方广告 SDK 本体由 adapter 的 POM 传递引入（以 ATFO 托管在自有 Maven 仓库的二次打包构件形式，如 GroMore 对应 `com.atfo.grm:grm-sdk`），不需要单独添加依赖。
+
+以下 TopOn 和 GroMore 自定义平台示例需要带价格的 core 2.14.1，不能与 2.16.0 混用。
 
 **TopOn 自定义广告平台**：依赖 `com.atfo.ad.adapt:adapt-topon-adn:2.14.1`，它不传递 TopOn SDK，需要宿主自己引入 TopOn SDK。后台参数、广告源类名与竞价说明见 [TopOn 自定义广告平台接入说明](TopOn-自定义广告平台接入说明.md)。
 
@@ -406,8 +408,6 @@ class SplashActivity : AppCompatActivity() {
                 // 广告加载成功
                 Log.d("SplashAd", "广告加载成功")
                 Log.d("SplashAd", "广告ID: ${adObject.adId}")
-                // 单位是分。只有带价格的 2.14.1 有 price；用不带价格的 2.14.0 时删掉这行，见「四、竞价回传」
-                Log.d("SplashAd", "价格: ${adObject.price}")
 
                 splashAdObject = adObject
 
@@ -513,8 +513,6 @@ class FeedAdActivity : AppCompatActivity() {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("FeedAd", "信息流广告加载成功")
                 Log.d("FeedAd", "广告ID: ${adObject.adId}")
-                // 单位是分。只有带价格的 2.14.1 有 price；用不带价格的 2.14.0 时删掉这行，见「四、竞价回传」
-                Log.d("FeedAd", "价格: ${adObject.price}")
 
                 feedAdObject = adObject
 
@@ -741,8 +739,6 @@ class InterstitialAdActivity : AppCompatActivity() {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("InterstitialAd", "插屏广告加载成功")
                 Log.d("InterstitialAd", "广告ID: ${adObject.adId}")
-                // 单位是分。只有带价格的 2.14.1 有 price；用不带价格的 2.14.0 时删掉这行，见「四、竞价回传」
-                Log.d("InterstitialAd", "价格: ${adObject.price}")
 
                 interstitialAdObject = adObject
 
@@ -836,7 +832,6 @@ class RewardAdActivity : AppCompatActivity() {
         ATFOAdLoader(this, true).loadAd(adSlot, object : ATFOAdLoader.AdLoadListener {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("RewardAd", "激励视频广告加载成功, 广告ID: ${adObject.adId}")
-                // 单位是分：adObject.price（只有带价格的 2.14.1 有；用 2.14.0 时删掉，见「四、竞价回传」）
                 rewardAdObject = adObject
 
                 // 根据业务时机展示广告
@@ -1004,8 +999,6 @@ class NotifyAdActivity : AppCompatActivity() {
             override fun onAdLoadSuccess(adObject: ATFOAd) {
                 Log.d("NotifyAd", "通知广告加载成功")
                 Log.d("NotifyAd", "广告ID: ${adObject.adId}")
-                // 单位是分。只有带价格的 2.14.1 有 price；用不带价格的 2.14.0 时删掉这行，见「四、竞价回传」
-                Log.d("NotifyAd", "价格: ${adObject.price}")
 
                 notifyAdObject = adObject
 
@@ -1065,7 +1058,7 @@ class NotifyAdActivity : AppCompatActivity() {
 
 当媒体使用 GroMore、TopOn 等第三方聚合平台，且本 SDK 作为竞价渠道参与竞价时，需通过竞价回传功能向本 SDK 通知竞价结果。
 
-竞价回传要用带价格的 `2.14.1`：它有 `price` 字段和 `sendWinNotification` / `sendLossNotification`。不带价格的 `2.14.0`（同样发布在 Maven 上）没有这几个成员，代码里用到会编译不过。两个版本的区别见「一、依赖配置」。
+竞价回传要用带价格的 `2.14.1`：它有 `price` 字段和 `sendWinNotification` / `sendLossNotification`。不带价格的 `2.16.0`（同样发布在 Maven 上）没有这几个成员，代码里用到会编译不过。两个版本的区别见「一、依赖配置」。
 
 `mATFOAd` / `adObject` 都是 `onAdLoadSuccess` 回调里拿到的 `ATFOAd`，价格单位都是分。
 
@@ -1295,7 +1288,7 @@ override fun onAdLoadFailed(error: ATFOAdError) {
 ## 十一、技术支持
 
 - **技术支持**：support@atfo.com
-- **版本**：2.14.1
+- **版本**：2.16.0
 - **最低支持**：Android API 23（Android 6.0）
 
 ## 十二、SDK 涉及的三方库版本（若存在不兼容等问题，请联系开发进行定制化修改）

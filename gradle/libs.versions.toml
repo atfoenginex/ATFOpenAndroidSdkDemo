@@ -8,7 +8,7 @@ appcompat = "1.8.0"
 material = "1.14.0"
 activityKtx = "1.13.0"
 constraintlayout = "2.2.2"
-atfoCore = "2.14.1"
+atfoCore = "2.16.0"
 okhttp = "4.9.0"
 glide = "4.11.0"
 mmkv = "1.2.14"
@@ -25,7 +25,8 @@ androidx-constraintlayout = { group = "androidx.constraintlayout", name = "const
 atfo-core = { group = "com.atfo.ad", name = "core", version.ref = "atfoCore" }
 atfo-adapt-gdt = { group = "com.atfo.ad.adapt", name = "adapt-gdt", version.ref = "atfoCore" }
 atfo-adapt-gromore = { group = "com.atfo.ad.adapt", name = "adapt-gromore", version.ref = "atfoCore" }
-atfo-adapt-topon = { group = "com.atfo.ad.adapt", name = "adapt-topon-adn", version.ref = "atfoCore" }
+# 仅适用于带价格的 core 2.14.1，当前 Demo 不引入。
+atfo-adapt-topon = { group = "com.atfo.ad.adapt", name = "adapt-topon-adn", version = "2.14.1" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 glide = { group = "com.github.bumptech.glide", name = "glide", version.ref = "glide" }
 mmkv-static = { group = "com.tencent", name = "mmkv-static", version.ref = "mmkv" }
